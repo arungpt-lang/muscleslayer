@@ -83,7 +83,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {settings.tagline}
           </p>
           <h1 className="mt-1 font-display-athletic text-4xl sm:text-5xl font-extrabold leading-none text-[#F5F7FA]">
-            Command Overview
+            MUSCLE SLAYER
           </h1>
           <p className="mt-1.5 text-sm text-[#94A3B8]">
             Live membership pulse, expiring alerts, collections, and equipment readiness.
