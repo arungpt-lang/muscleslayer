@@ -9,9 +9,11 @@ import {
   Dumbbell,
   LayoutDashboard,
   Layers,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   ShieldCheck,
@@ -19,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AdminProfile,
   AppView,
   ComputedMember,
   Equipment,
@@ -33,6 +36,11 @@ import { EquipmentStatusRail } from './EquipmentStatusRail';
 interface AppShellProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
+  currentAdmin: AdminProfile | null;
+  onSignOut: () => void;
+  cloudConnected: boolean;
+  cloudSyncing: boolean;
+  onRefreshCloud?: () => void;
   members: ComputedMember[];
   equipment: Equipment[];
   settings: GymSettings;
@@ -64,6 +72,11 @@ const NAV_ITEMS: {
 export const AppShell: React.FC<AppShellProps> = ({
   activeView,
   onNavigate,
+  currentAdmin,
+  onSignOut,
+  cloudConnected,
+  cloudSyncing,
+  onRefreshCloud,
   members,
   equipment,
   settings,
@@ -259,12 +272,38 @@ export const AppShell: React.FC<AppShellProps> = ({
           </button>
 
           {!sidebarCollapsed && (
-            <div className="rounded-xl border border-white/8 bg-[#12151B]/90 px-3 py-2 flex items-center justify-between text-[11px]">
-              <div className="flex items-center gap-2 text-[#94A3B8]">
-                <span className="h-2 w-2 rounded-full bg-[#C6FF00] shadow-[0_0_8px_#C6FF00]" />
-                <span>Local Sync Active</span>
+            <div className="rounded-xl border border-white/8 bg-[#12151B]/90 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2 text-[#94A3B8] min-w-0">
+                <span
+                  className={`h-2 w-2 rounded-full shrink-0 ${
+                    cloudConnected
+                      ? cloudSyncing
+                        ? 'bg-[#F59E0B] animate-pulse shadow-[0_0_8px_#F59E0B]'
+                        : 'bg-[#C6FF00] shadow-[0_0_8px_#C6FF00]'
+                      : 'bg-[#F59E0B]'
+                  }`}
+                />
+                <span className="truncate">
+                  {cloudConnected
+                    ? cloudSyncing
+                      ? 'Syncing DB...'
+                      : 'Supabase DB Live'
+                    : 'Local Preview'}
+                </span>
               </div>
-              <span className="font-mono text-[#64748B]">≤{settings.alertThresholdDays}d</span>
+              {cloudConnected && onRefreshCloud ? (
+                <button
+                  type="button"
+                  onClick={onRefreshCloud}
+                  className="text-[#94A3B8] hover:text-[#C6FF00] transition-colors shrink-0"
+                  title="Refresh data from Supabase DB"
+                  aria-label="Refresh database"
+                >
+                  <RefreshCw className={`h-3 w-3 ${cloudSyncing ? 'animate-spin text-[#C6FF00]' : ''}`} />
+                </button>
+              ) : (
+                <span className="font-mono text-[#64748B]">≤{settings.alertThresholdDays}d</span>
+              )}
             </div>
           )}
         </div>
@@ -493,8 +532,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <ShieldCheck className="h-3.5 w-3.5" />
                 </div>
                 <div className="hidden md:block text-left">
-                  <p className="text-xs font-bold leading-none text-[#F5F7FA]">Admin Station</p>
-                  <p className="text-[9.5px] text-[#94A3B8]">Front Desk</p>
+                  <p className="text-xs font-bold leading-none text-[#F5F7FA] max-w-[120px] truncate">
+                    {currentAdmin?.fullName ?? 'Admin Station'}
+                  </p>
+                  <p className="text-[9.5px] text-[#94A3B8] uppercase">
+                    {currentAdmin?.isPreview ? 'Local Preview' : currentAdmin?.role ?? 'Front Desk'}
+                  </p>
                 </div>
                 <ChevronDown className="h-3.5 w-3.5 text-[#94A3B8]" />
               </button>
@@ -505,8 +548,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                     initial={{ opacity: 0, y: 8, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 overflow-hidden rounded-2xl border border-white/12 bg-[#12151B] p-1.5 shadow-2xl"
+                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-56 overflow-hidden rounded-2xl border border-white/12 bg-[#12151B] p-1.5 shadow-2xl"
                   >
+                    {currentAdmin && (
+                      <div className="border-b border-white/8 px-3 py-2 mb-1">
+                        <p className="text-xs font-bold text-[#F5F7FA] truncate">{currentAdmin.fullName}</p>
+                        <p className="font-mono text-[10px] text-[#94A3B8] truncate">{currentAdmin.email}</p>
+                      </div>
+                    )}
                     <button
                       onClick={() => {
                         onQuickAddMember();
@@ -533,7 +582,16 @@ export const AppShell: React.FC<AppShellProps> = ({
                       }}
                       className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#94A3B8] hover:bg-white/5 hover:text-[#F5F7FA] transition-colors"
                     >
-                      <Settings className="h-4 w-4" /> Gym Settings
+                      <Settings className="h-4 w-4" /> Settings &amp; Admins
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAdminOpen(false);
+                        onSignOut();
+                      }}
+                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#EF4444] hover:bg-[#EF4444]/10 transition-colors"
+                    >
+                      <LogOut className="h-4 w-4" /> {currentAdmin?.isPreview ? 'Back to Login' : 'Sign Out'}
                     </button>
                   </motion.div>
                 )}

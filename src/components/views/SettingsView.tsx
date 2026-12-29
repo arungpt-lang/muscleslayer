@@ -10,13 +10,17 @@ import {
   Shield,
   Upload,
 } from 'lucide-react';
-import type { GymSettings } from '../../types';
+import type { AdminProfile, GymSettings } from '../../types';
 import { formatDisplayDate, getTodayISO, interpolateTemplate } from '../../utils/dateUtils';
 import { settingsService, type BackupPayload } from '../../services/settingsService';
 import { MuscleSlayerLogo } from '../icons/EquipmentSvgs';
+import { AdminAccountsPanel } from '../settings/AdminAccountsPanel';
 
 interface SettingsViewProps {
   settings: GymSettings;
+  currentAdmin: AdminProfile | null;
+  onAdminUpdated: (admin: AdminProfile) => void;
+  onSignOut: () => void;
   onSaveSettings: (next: GymSettings) => void;
   onImportBackup: (payload: BackupPayload) => void;
   onRequestResetDemo: () => void;
@@ -25,6 +29,9 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
+  currentAdmin,
+  onAdminUpdated,
+  onSignOut,
   onSaveSettings,
   onImportBackup,
   onRequestResetDemo,
@@ -249,6 +256,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
       </form>
+
+      {/* Supabase Admin Accounts & Security */}
+      <AdminAccountsPanel
+        currentAdmin={currentAdmin}
+        onAdminUpdated={onAdminUpdated}
+        onSignOut={onSignOut}
+        onNotify={onNotify}
+      />
 
       {/* Data Backup & Demo Reset */}
       <div className="card-elevated rounded-2xl p-5 space-y-4">

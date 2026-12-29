@@ -159,3 +159,16 @@ export interface RenewInput {
   paymentMode: PaymentMode;
   note?: string;
 }
+
+export type AdminRole = 'owner' | 'admin' | 'staff';
+
+export interface AdminProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  role: AdminRole;
+  phone?: string;
+  createdAt: string;
+  isPreview?: boolean;
+}
+
